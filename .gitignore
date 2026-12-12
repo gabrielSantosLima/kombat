@@ -1,0 +1,23 @@
+
+# Local-only files (harness)
+PLAN.md
+NOTES.md
+*.local.md
+.env
+.env.*
+client_secrets.json
+secrets.json
+*.pem
+*.key
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.tmod
+.DS_Store
+Thumbs.db
+
+# KOMBAT debug logs
+logs/
+*.log

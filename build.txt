@@ -1,0 +1,3 @@
+displayName = KOMBAT
+author = Gabriel Lima
+version = 0.1
