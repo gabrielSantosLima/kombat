@@ -2,23 +2,16 @@ Mods: {
 	kombat: {
 		Items: {
 			KombatRemote: {
-				DisplayName: KOMBAT Remote
-				Tooltip:
-					'''
-					Right-click: open the control panel
-					Left-click: place the selected enemy
-					Select an enemy and team, then click Spawn.
-					'''
+				DisplayName: "KOMBAT Remote"
+				Tooltip: "Right-click: open the control panel\nLeft-click: place the selected enemy\nSelect an enemy and team, then click Spawn."
+			}
+			KombatCamera: {
+				DisplayName: "KOMBAT Camera"
+				Tooltip: "Left-click: cycle through fighters\nRight-click: return to your view"
 			}
 		}
-
-		ui.PlacementHint: Left-click in the world to place the selected enemy.
-	}
-}
-
-Items: {
-	KombatRemote: {
-		Tooltip: ""
-		DisplayName: Kombat Remote
+		ui: {
+			PlacementHint: "Left-click in the world to place the selected enemy."
+		}
 	}
 }

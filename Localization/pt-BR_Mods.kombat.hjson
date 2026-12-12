@@ -2,23 +2,16 @@ Mods: {
 	kombat: {
 		Items: {
 			KombatRemote: {
-				DisplayName: Controle KOMBAT
-				Tooltip:
-					'''
-					Clique direito: abrir o painel de controle
-					Clique esquerdo: posicionar o inimigo selecionado
-					Escolha inimigo e time, depois clique em Spawn.
-					'''
+				DisplayName: "Controle KOMBAT"
+				Tooltip: "Clique direito: abrir o painel de controle\nClique esquerdo: posicionar o inimigo selecionado\nEscolha inimigo e time, depois clique em Spawn."
+			}
+			KombatCamera: {
+				DisplayName: "Câmera KOMBAT"
+				Tooltip: "Clique esquerdo: alternar entre os lutadores\nClique direito: voltar para sua visão"
 			}
 		}
-
-		ui.PlacementHint: Clique esquerdo no mundo para posicionar o inimigo selecionado.
-	}
-}
-
-Items: {
-	KombatRemote: {
-		// Tooltip: ""
-		// DisplayName: Kombat Remote
+		ui: {
+			PlacementHint: "Clique esquerdo no mundo para posicionar o inimigo selecionado."
+		}
 	}
 }

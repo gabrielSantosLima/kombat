@@ -12,12 +12,19 @@ namespace kombat.Common
 			if (Player.whoAmI != Main.myPlayer)
 				return;
 
-			if (Player.HasItem(ModContent.ItemType<KombatRemote>()))
-				return;
+			if (!Player.HasItem(ModContent.ItemType<KombatRemote>()))
+			{
+				Player.QuickSpawnItem(
+					new EntitySource_Misc("Kombat"),
+					ModContent.ItemType<KombatRemote>());
+			}
 
-			Player.QuickSpawnItem(
-				new EntitySource_Misc("Kombat"),
-				ModContent.ItemType<KombatRemote>());
+			if (!Player.HasItem(ModContent.ItemType<KombatCamera>()))
+			{
+				Player.QuickSpawnItem(
+					new EntitySource_Misc("Kombat"),
+					ModContent.ItemType<KombatCamera>());
+			}
 		}
 	}
 }
