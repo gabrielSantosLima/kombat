@@ -1,0 +1,24 @@
+Mods: {
+	kombat: {
+		Items: {
+			KombatRemote: {
+				DisplayName: KOMBAT Remote
+				Tooltip:
+					'''
+					Right-click: open the control panel
+					Left-click: place the selected enemy
+					Select an enemy and team, then click Spawn.
+					'''
+			}
+		}
+
+		ui.PlacementHint: Left-click in the world to place the selected enemy.
+	}
+}
+
+Items: {
+	KombatRemote: {
+		Tooltip: ""
+		DisplayName: Kombat Remote
+	}
+}
