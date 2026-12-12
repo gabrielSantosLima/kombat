@@ -12,6 +12,8 @@ namespace kombat.Common
 	{
 		public const int MaxFighters = 10;
 
+		public static bool SpawningFighter;
+
 		public static readonly List<int> Fighters = new();
 		public static bool FightActive;
 		public static bool ClientFightActive;
@@ -65,15 +67,12 @@ namespace kombat.Common
 					continue;
 				}
 
-				if (!fighter.ManualTarget || !IsValidOpponent(npc, fighter, fighter.TargetNPC))
-				{
-					int newTarget = FindNearestOpponent(npc, fighter);
+				int newTarget = FindNearestOpponent(npc, fighter);
 
-					if (newTarget != fighter.TargetNPC)
-					{
-						fighter.TargetNPC = newTarget;
-						npc.netUpdate = true;
-					}
+				if (newTarget != fighter.TargetNPC)
+				{
+					fighter.TargetNPC = newTarget;
+					npc.netUpdate = true;
 				}
 
 				if (fighter.DamageCooldown > 0)
@@ -135,6 +134,93 @@ namespace kombat.Common
 			return targetFighter.IsFighter && targetFighter.Team != fighter.Team;
 		}
 
+		public static bool BeginPlayerTarget(
+			NPC npc,
+			NPC target,
+			List<(int index, Vector2 position, Vector2 velocity)> savedPlayers,
+			out int targetPlayer)
+		{
+			savedPlayers.Clear();
+			targetPlayer = -1;
+
+			float bestDistance = float.MaxValue;
+			Vector2 targetCenter = target.Center;
+
+			for (int i = 0; i < Main.maxPlayers; i++)
+			{
+				Player player = Main.player[i];
+				if (!player.active)
+					continue;
+
+				float distance = Vector2.DistanceSquared(npc.Center, player.Center);
+				if (distance >= bestDistance)
+					continue;
+
+				bestDistance = distance;
+				targetPlayer = i;
+			}
+
+			if (targetPlayer < 0)
+				return false;
+
+			for (int i = 0; i < Main.maxPlayers; i++)
+			{
+				Player player = Main.player[i];
+				if (!player.active)
+					continue;
+
+				savedPlayers.Add((i, player.position, player.velocity));
+				player.position = targetCenter - new Vector2(player.width / 2f, player.height / 2f);
+				player.velocity = Vector2.Zero;
+			}
+
+			return true;
+		}
+
+		public static void EndPlayerTarget(List<(int index, Vector2 position, Vector2 velocity)> savedPlayers)
+		{
+			foreach (var saved in savedPlayers)
+			{
+				if (saved.index < 0 || saved.index >= Main.maxPlayers)
+					continue;
+
+				Player player = Main.player[saved.index];
+				player.position = saved.position;
+				player.velocity = saved.velocity;
+			}
+
+			savedPlayers.Clear();
+		}
+
+		public static bool TryGetMinionTarget(int ownerIndex, int team, out NPC target)
+		{
+			target = null;
+
+			if (ownerIndex < 0 || ownerIndex >= Main.npc.Length || !Main.npc[ownerIndex].active)
+				return false;
+
+			KombatFighter owner = Main.npc[ownerIndex].GetGlobalNPC<KombatFighter>();
+
+			if (!owner.IsFighter)
+				return false;
+
+			int targetIndex = owner.TargetNPC;
+
+			if (targetIndex < 0 || targetIndex >= Main.npc.Length)
+				return false;
+
+			NPC candidate = Main.npc[targetIndex];
+			if (!candidate.active)
+				return false;
+
+			KombatFighter targetFighter = candidate.GetGlobalNPC<KombatFighter>();
+			if (!targetFighter.IsFighter || targetFighter.Team == team)
+				return false;
+
+			target = candidate;
+			return true;
+		}
+
 		public static bool SpawnEnemy(int type, int team, Vector2 position)
 		{
 			bool allowed = KombatNpcCatalog.IsAllowed(type);
@@ -158,7 +244,18 @@ namespace kombat.Common
 
 		public static int SpawnFighter(int type, Vector2 position, int team, KombatMovement movement)
 		{
-			int index = NPC.NewNPC(new EntitySource_Misc("Kombat"), (int)position.X, (int)position.Y, type);
+			int index;
+
+			SpawningFighter = true;
+
+			try
+			{
+				index = NPC.NewNPC(new EntitySource_Misc("Kombat"), (int)position.X, (int)position.Y, type);
+			}
+			finally
+			{
+				SpawningFighter = false;
+			}
 
 			if (index < 0 || index >= Main.npc.Length)
 			{
@@ -176,7 +273,6 @@ namespace kombat.Common
 			fighter.Movement = movement;
 			fighter.ContactDamage = System.Math.Max(1, npc.damage);
 			fighter.DamageCooldown = 0;
-			fighter.ManualTarget = false;
 
 			npc.damage = 0;
 			npc.friendly = false;
@@ -271,42 +367,6 @@ namespace kombat.Common
 		{
 			if (HasRemote(whoAmI))
 				StopFight();
-		}
-
-		public static void HandleSetTarget(int whoAmI, int attacker, int target, bool manual)
-		{
-			KombatLog.Write($"HandleSetTarget who={whoAmI} attacker={attacker} target={target} manual={manual}");
-
-			if (!HasRemote(whoAmI) || !IsFighterIndex(attacker))
-				return;
-
-			NPC npc = Main.npc[attacker];
-			KombatFighter fighter = npc.GetGlobalNPC<KombatFighter>();
-
-			if (manual)
-			{
-				if (!IsFighterIndex(target) || target == attacker)
-					return;
-
-				KombatFighter targetFighter = Main.npc[target].GetGlobalNPC<KombatFighter>();
-				if (targetFighter.Team == fighter.Team)
-					return;
-
-				fighter.ManualTarget = true;
-				fighter.TargetNPC = target;
-			}
-			else
-			{
-				fighter.ManualTarget = false;
-				fighter.TargetNPC = -1;
-			}
-
-			npc.netUpdate = true;
-		}
-
-		public static void HandleSetAuto(int whoAmI, int attacker)
-		{
-			HandleSetTarget(whoAmI, attacker, -1, false);
 		}
 
 		public static void SyncFightState()

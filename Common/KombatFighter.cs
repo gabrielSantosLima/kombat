@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -23,18 +24,23 @@ namespace kombat.Common
 		public KombatMovement Movement;
 		public int ContactDamage;
 		public int DamageCooldown;
-		public bool ManualTarget;
+
+		private readonly List<(int index, Vector2 position, Vector2 velocity)> _savedPlayers = new();
+		private bool _playerTargetActive;
+		private bool _loggedPlayerTarget;
+		private bool _loggedFallback;
 
 		public override bool PreAI(NPC npc)
 		{
 			if (!IsFighter)
 				return true;
 
-			npc.damage = 0;
 			npc.timeLeft = 60 * 60;
 
 			if (TargetNPC < 0 || TargetNPC >= Main.npc.Length || !Main.npc[TargetNPC].active)
 			{
+				npc.damage = 0;
+				npc.target = -1;
 				Idle(npc);
 				return false;
 			}
@@ -42,10 +48,35 @@ namespace kombat.Common
 			NPC target = Main.npc[TargetNPC];
 			if (!target.active || target.whoAmI == npc.whoAmI)
 			{
+				npc.damage = 0;
+				npc.target = -1;
 				Idle(npc);
 				return false;
 			}
 
+			npc.damage = ContactDamage;
+
+			if (KombatArenaSystem.BeginPlayerTarget(npc, target, _savedPlayers, out int targetPlayer))
+			{
+				npc.target = targetPlayer;
+				_playerTargetActive = true;
+
+				if (!_loggedPlayerTarget)
+				{
+					_loggedPlayerTarget = true;
+					KombatLog.Write($"Fighter player-target type={npc.type} target={target.type} player={targetPlayer}");
+				}
+
+				return true;
+			}
+
+			if (!_loggedFallback)
+			{
+				_loggedFallback = true;
+				KombatLog.Write($"Fighter fallback type={npc.type} no active player");
+			}
+
+			npc.damage = 0;
 			int direction = target.Center.X > npc.Center.X ? 1 : -1;
 			npc.direction = npc.spriteDirection = direction;
 
@@ -63,6 +94,21 @@ namespace kombat.Common
 			}
 
 			return false;
+		}
+
+		public override void PostAI(NPC npc)
+		{
+			if (!IsFighter)
+				return;
+
+			npc.damage = 0;
+			npc.timeLeft = 60 * 60;
+
+			if (!_playerTargetActive)
+				return;
+
+			KombatArenaSystem.EndPlayerTarget(_savedPlayers);
+			_playerTargetActive = false;
 		}
 
 		private void Idle(NPC npc)
@@ -142,7 +188,6 @@ namespace kombat.Common
 			binaryWriter.Write((short)TargetNPC);
 			binaryWriter.Write((byte)Movement);
 			binaryWriter.Write(ContactDamage);
-			binaryWriter.Write(ManualTarget);
 		}
 
 		public override void ReceiveExtraAI(NPC npc, BitReader bitReader, BinaryReader binaryReader)
@@ -156,7 +201,6 @@ namespace kombat.Common
 			TargetNPC = binaryReader.ReadInt16();
 			Movement = (KombatMovement)binaryReader.ReadByte();
 			ContactDamage = binaryReader.ReadInt32();
-			ManualTarget = binaryReader.ReadBoolean();
 		}
 	}
 }

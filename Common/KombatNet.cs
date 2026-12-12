@@ -11,8 +11,6 @@ namespace kombat.Common
 		ClearFighters,
 		StartFight,
 		StopFight,
-		SetTarget,
-		SetAuto,
 		RequestState,
 		FightState
 	}
@@ -75,34 +73,6 @@ namespace kombat.Common
 				SendStop();
 		}
 
-		public static void RequestSetTarget(int attacker, int target, bool manual)
-		{
-			KombatLog.Write($"RequestSetTarget attacker={attacker} target={target} manual={manual} net={Main.netMode}");
-
-			if (Main.netMode == NetmodeID.SinglePlayer)
-			{
-				KombatArenaSystem.HandleSetTarget(Main.myPlayer, attacker, target, manual);
-				return;
-			}
-
-			if (Main.netMode == NetmodeID.MultiplayerClient)
-				SendSetTarget(attacker, target, manual);
-		}
-
-		public static void RequestSetAuto(int attacker)
-		{
-			KombatLog.Write($"RequestSetAuto attacker={attacker} net={Main.netMode}");
-
-			if (Main.netMode == NetmodeID.SinglePlayer)
-			{
-				KombatArenaSystem.HandleSetAuto(Main.myPlayer, attacker);
-				return;
-			}
-
-			if (Main.netMode == NetmodeID.MultiplayerClient)
-				SendSetAuto(attacker);
-		}
-
 		public static void RequestState()
 		{
 			if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -138,24 +108,6 @@ namespace kombat.Common
 		{
 			ModPacket packet = ModLoader.GetMod("kombat").GetPacket();
 			packet.Write((byte)KombatPacketType.StopFight);
-			packet.Send();
-		}
-
-		private static void SendSetTarget(int attacker, int target, bool manual)
-		{
-			ModPacket packet = ModLoader.GetMod("kombat").GetPacket();
-			packet.Write((byte)KombatPacketType.SetTarget);
-			packet.Write(attacker);
-			packet.Write(target);
-			packet.Write(manual);
-			packet.Send();
-		}
-
-		private static void SendSetAuto(int attacker)
-		{
-			ModPacket packet = ModLoader.GetMod("kombat").GetPacket();
-			packet.Write((byte)KombatPacketType.SetAuto);
-			packet.Write(attacker);
 			packet.Send();
 		}
 

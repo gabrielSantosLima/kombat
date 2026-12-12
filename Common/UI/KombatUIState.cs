@@ -26,7 +26,7 @@ namespace kombat.Common
 		private const int SlotSpacing = 60;
 		private const int FighterRowHeight = 42;
 
-		public UIPanel MainPanel;
+		public KombatDraggablePanel MainPanel;
 
 		private UIPanel _headerPanel;
 		private UIPanel _leftPanel;
@@ -38,8 +38,8 @@ namespace kombat.Common
 		private UIText _selectedText;
 		private UIText _pageText;
 		private UIText _statusText;
-		private UITextPanel<string> _spawnTabButton;
-		private UITextPanel<string> _fightersTabButton;
+		private KombatButton _spawnTabButton;
+		private KombatButton _fightersTabButton;
 		private KombatNpcPreview _previewIcon;
 		private readonly List<KombatNpcIcon> _icons = new();
 		private readonly List<KombatFighterRow> _rows = new();
@@ -53,11 +53,13 @@ namespace kombat.Common
 
 		public override void OnInitialize()
 		{
-			MainPanel = new UIPanel();
+			MainPanel = new KombatDraggablePanel();
 			MainPanel.Width.Set(PanelWidth, 0f);
 			MainPanel.Height.Set(PanelHeight, 0f);
-			MainPanel.HAlign = 0.5f;
-			MainPanel.VAlign = 0.5f;
+			MainPanel.Left.Set((Main.screenWidth - PanelWidth) / 2f, 0f);
+			MainPanel.Top.Set((Main.screenHeight - PanelHeight) / 2f, 0f);
+			MainPanel.HAlign = 0f;
+			MainPanel.VAlign = 0f;
 			MainPanel.BackgroundColor = new Color(26, 36, 72);
 			MainPanel.BorderColor = new Color(90, 120, 190);
 			MainPanel.SetPadding(0f);
@@ -70,16 +72,17 @@ namespace kombat.Common
 			_headerPanel.BorderColor = new Color(90, 120, 190);
 			_headerPanel.SetPadding(0f);
 			MainPanel.Append(_headerPanel);
+			MainPanel.DragArea = _headerPanel;
 
 			UIText title = new UIText("KOMBAT", 1.0f, true);
 			title.Left.Set(18f, 0f);
 			title.Top.Set(8f, 0f);
-			title.Width.Set(160f, 0f);
+			title.Width.Set(200f, 0f);
 			title.Height.Set(36f, 0f);
 			_headerPanel.Append(title);
 
-			_spawnTabButton = MakeButton(_headerPanel, "Spawn", 180f, 12f, 100f, 30f, () => SetTab(0));
-			_fightersTabButton = MakeButton(_headerPanel, "Fighters", 290f, 12f, 100f, 30f, () => SetTab(1));
+			_spawnTabButton = MakeButton(_headerPanel, "Spawn", 230f, 12f, 100f, 30f, () => SetTab(0));
+			_fightersTabButton = MakeButton(_headerPanel, "Fighters", 340f, 12f, 100f, 30f, () => SetTab(1));
 			MakeButton(_headerPanel, "X", PanelWidth - 48f, 12f, 34f, 30f, () => ModContent.GetInstance<KombatUISystem>().HideUI());
 
 			_content = new UIElement();
@@ -137,10 +140,18 @@ namespace kombat.Common
 			Color inactive = new Color(48, 62, 115);
 
 			if (_spawnTabButton != null)
-				_spawnTabButton.BackgroundColor = _activeTab == 0 ? active : inactive;
+			{
+				_spawnTabButton.SetBaseColor(_activeTab == 0 ? active : inactive);
+				_spawnTabButton.BorderColor = _activeTab == 0 ? Color.White : new Color(70, 90, 140);
+				_spawnTabButton.TextColor = Color.White;
+			}
 
 			if (_fightersTabButton != null)
-				_fightersTabButton.BackgroundColor = _activeTab == 1 ? active : inactive;
+			{
+				_fightersTabButton.SetBaseColor(_activeTab == 1 ? active : inactive);
+				_fightersTabButton.BorderColor = _activeTab == 1 ? Color.White : new Color(70, 90, 140);
+				_fightersTabButton.TextColor = Color.White;
+			}
 		}
 
 		private void Refresh()
@@ -290,19 +301,21 @@ namespace kombat.Common
 			_selectedText.IsWrapped = true;
 			_rightPanel.Append(_selectedText);
 
-			UITextPanel<string> red = MakeButton(_rightPanel, "Red", 20f, 130f, 100f, 32f, () =>
+			KombatButton red = MakeButton(_rightPanel, "Red", 20f, 130f, 100f, 32f, () =>
 			{
 				system.SelectedTeam = 0;
 				Refresh();
 			});
-			red.BackgroundColor = system.SelectedTeam == 0 ? new Color(170, 52, 52) : new Color(52, 66, 120);
+			red.SetBaseColor(system.SelectedTeam == 0 ? new Color(170, 52, 52) : new Color(52, 66, 120));
+			red.BorderColor = system.SelectedTeam == 0 ? Color.White : new Color(70, 90, 140);
 
-			UITextPanel<string> blue = MakeButton(_rightPanel, "Blue", 130f, 130f, 100f, 32f, () =>
+			KombatButton blue = MakeButton(_rightPanel, "Blue", 130f, 130f, 100f, 32f, () =>
 			{
 				system.SelectedTeam = 1;
 				Refresh();
 			});
-			blue.BackgroundColor = system.SelectedTeam == 1 ? new Color(52, 92, 180) : new Color(52, 66, 120);
+			blue.SetBaseColor(system.SelectedTeam == 1 ? new Color(52, 92, 180) : new Color(52, 66, 120));
+			blue.BorderColor = system.SelectedTeam == 1 ? Color.White : new Color(70, 90, 140);
 
 			MakeButton(_rightPanel, "Spawn at cursor", 20f, 174f, 210f, 36f, () => system.BeginPlacement());
 
@@ -394,15 +407,10 @@ namespace kombat.Common
 			MakeButton(_rightPanel, "Start", 20f, 190f, 140f, 32f, () => KombatNet.RequestStart());
 			MakeButton(_rightPanel, "Stop", 170f, 190f, 140f, 32f, () => KombatNet.RequestStop());
 			MakeButton(_rightPanel, "Clear", 320f, 190f, 140f, 32f, () => KombatNet.RequestClear());
-			MakeButton(_rightPanel, "Auto target", 20f, 232f, 140f, 32f, () =>
-			{
-				if (_selectedAttacker >= 0)
-					KombatNet.RequestSetAuto(_selectedAttacker);
-			});
 			MakeButton(_rightPanel, "Refresh", 170f, 232f, 140f, 32f, () => Refresh());
 
 			UIText hint = new UIText(
-				"Click a fighter on the left, then click an enemy of the other team to set a manual target. Auto target clears the manual target.",
+				"All fighters automatically target the nearest enemy. Click a fighter on the left to inspect it.",
 				0.72f);
 			hint.Left.Set(20f, 0f);
 			hint.Top.Set(282f, 0f);
@@ -433,40 +441,7 @@ namespace kombat.Common
 			if (!IsFighter(index))
 				return;
 
-			if (_selectedAttacker < 0)
-			{
-				_selectedAttacker = index;
-				UpdateSelection();
-				return;
-			}
-
-			if (_selectedAttacker == index)
-			{
-				_selectedAttacker = -1;
-				UpdateSelection();
-				return;
-			}
-
-			if (!IsFighter(_selectedAttacker))
-			{
-				_selectedAttacker = index;
-				UpdateSelection();
-				return;
-			}
-
-			KombatFighter attacker = Main.npc[_selectedAttacker].GetGlobalNPC<KombatFighter>();
-			KombatFighter target = Main.npc[index].GetGlobalNPC<KombatFighter>();
-
-			if (attacker.Team != target.Team)
-			{
-				KombatNet.RequestSetTarget(_selectedAttacker, index, true);
-				_selectedAttacker = -1;
-			}
-			else
-			{
-				_selectedAttacker = index;
-			}
-
+			_selectedAttacker = _selectedAttacker == index ? -1 : index;
 			UpdateSelection();
 		}
 
@@ -509,7 +484,7 @@ namespace kombat.Common
 				"\nTeam: " + TeamName(fighter.Team) +
 				"\nHP: " + npc.life + "/" + npc.lifeMax +
 				"\nTarget: " + target +
-				"\nMode: " + (fighter.ManualTarget ? "manual" : "auto");
+				"\nTargeting: auto";
 		}
 
 		private int GetSelectedAttackerType()
@@ -558,14 +533,15 @@ namespace kombat.Common
 			return true;
 		}
 
-		private static UITextPanel<string> MakeButton(UIElement parent, string text, float left, float top, float width, float height, Action onClick)
+		private static KombatButton MakeButton(UIElement parent, string text, float left, float top, float width, float height, Action onClick)
 		{
-			UITextPanel<string> button = new UITextPanel<string>(text, 0.8f);
+			KombatButton button = new KombatButton(text, 0.8f);
 			button.Left.Set(left, 0f);
 			button.Top.Set(top, 0f);
 			button.Width.Set(width, 0f);
 			button.Height.Set(height, 0f);
-			button.BackgroundColor = new Color(52, 66, 120);
+			button.SetBaseColor(new Color(52, 66, 120));
+			button.BorderColor = new Color(70, 90, 140);
 			button.OnLeftClick += (evt, element) => onClick();
 			parent.Append(button);
 			return button;
